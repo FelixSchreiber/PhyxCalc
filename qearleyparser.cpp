@@ -18,6 +18,7 @@
 ***************************************************************************/
 
 #include "qearleyparser.h"
+#include <QRegularExpression>
 
 QEarleyParser::QEarleyParser(QObject *parent) :
     QObject(parent)
@@ -249,13 +250,14 @@ void QEarleyParser::initialize()
 bool QEarleyParser::parse(int startPosition)
 {
     int currentIndex = startPosition;
+    const QRegularExpression excludedCharacters(EXCLUDED_CHARS);
 
     if (startPosition == 0)
     {
         //predictor special case
         for (int i = 0; i < rules.at(-startSymbol).size(); i++)
         {
-            appendEarleyItem(0, &rules[-startSymbol][i] ,0 , 0, NULL);
+            appendEarleyItem(0, &rules[-startSymbol][i], 0, 0, -1, -1);
         }
     }
 
@@ -268,21 +270,21 @@ bool QEarleyParser::parse(int startPosition)
 
             for (int itemIndex = 0; itemIndex < earleyItemLists.at(currentIndex).size(); itemIndex++)
             {
-                EarleyItem *item = &earleyItemLists[currentIndex][itemIndex];
-                if (!(item->dotPos == item->rule->conclusion.size()))    //check for final state (beta is empty)
+                EarleyItem item = earleyItemLists.at(currentIndex).at(itemIndex);
+                if (!(item.dotPos == item.rule->conclusion.size()))    //check for final state (beta is empty)
                 {
-                    EarleySymbol firstSymbol = item->rule->conclusion.at(item->dotPos);
+                    EarleySymbol firstSymbol = item.rule->conclusion.at(item.dotPos);
                     if (firstSymbol < 0)    //if symbol < 0, symbol = nonTerminal
                     {
                         //Predictor
                         for (int i = 0; i < rules.at(-firstSymbol).size(); i++)
                         {
-                            appendEarleyItem(currentIndex, &(rules[-firstSymbol][i]) ,0 , currentIndex, item);
+                            appendEarleyItem(currentIndex, &(rules[-firstSymbol][i]), 0, currentIndex, currentIndex, itemIndex);
                         }
                         //Aycock and Horspool Epsilon solution
                         if (isNullableVector.at(-firstSymbol))  //if B is nullable
                         {
-                            appendEarleyItem(currentIndex, item->rule, item->dotPos+1, item->startPos, item);   //move point right
+                            appendEarleyItem(currentIndex, item.rule, item.dotPos+1, item.startPos, currentIndex, itemIndex);   //move point right
                         }
                     }
                     else if (currentIndex < (itemListCount-1))
@@ -291,21 +293,21 @@ bool QEarleyParser::parse(int startPosition)
                         if ((word.conclusion.at(currentIndex) == firstSymbol)
                                 || (firstSymbol == 127)
                                 || ((firstSymbol == 26) && (word.conclusion.at(currentIndex) != '='))
-                                || ((firstSymbol == 27) && !QString(word.conclusion.at(currentIndex)).contains(QRegularExpression(EXCLUDED_CHARS))))  //127 is the any+ char, 27 the any char
+                                || ((firstSymbol == 27) && !QString(1, QChar(static_cast<ushort>(word.conclusion.at(currentIndex)))).contains(excludedCharacters)))  //127 is the any+ char, 27 the any char
                         {
-                            appendEarleyItem(currentIndex+1, item->rule, item->dotPos+1, item->startPos, item);   //move point right
+                            appendEarleyItem(currentIndex+1, item.rule, item.dotPos+1, item.startPos, currentIndex, itemIndex);   //move point right
                         }
                     }
                 }
                 else
                 {
                     //Completer
-                    for (int i = 0; i < earleyItemLists.at(item->startPos).size(); i++)
+                    for (int i = 0; i < earleyItemLists.at(item.startPos).size(); i++)
                     {
-                        EarleyItem *item2 = &earleyItemLists[item->startPos][i];
-                        if (!(item2->dotPos == item2->rule->conclusion.size()) && (item2->rule->conclusion.at(item2->dotPos) == item->premise()))  //item2 is not empty and item2 B = item A
+                        const EarleyItem item2 = earleyItemLists.at(item.startPos).at(i);
+                        if (!(item2.dotPos == item2.rule->conclusion.size()) && (item2.rule->conclusion.at(item2.dotPos) == item.premise()))  //item2 is not empty and item2 B = item A
                         {
-                            appendEarleyItem(currentIndex, item2->rule, item2->dotPos+1, item2->startPos, item);   //move point right
+                            appendEarleyItem(currentIndex, item2.rule, item2.dotPos+1, item2.startPos, currentIndex, itemIndex);   //move point right
                         }
                     }
                 }
@@ -403,7 +405,7 @@ bool QEarleyParser::removeSymbol()
     }
 }
 
-void QEarleyParser::appendEarleyItem(int index, EarleyRule *rule, int dotPos, int K, EarleyItem *origin)
+void QEarleyParser::appendEarleyItem(int index, EarleyRule *rule, int dotPos, int K, int originListIndex, int originItemIndex)
 {
     /*bool match = false;
     foreach (EarleyItem item, earleyItemLists.at(index))
@@ -417,7 +419,8 @@ void QEarleyParser::appendEarleyItem(int index, EarleyRule *rule, int dotPos, in
     earleyItem.rule = rule;
     earleyItem.dotPos = dotPos;
     earleyItem.startPos = K;
-    earleyItem.origin = origin;
+    earleyItem.originListIndex = originListIndex;
+    earleyItem.originItemIndex = originItemIndex;
 
     if (!earleyItemLists.at(index).contains(earleyItem))
         earleyItemLists[index].append(earleyItem);
@@ -561,7 +564,8 @@ QList<EarleyTreeItem> QEarleyParser::getTree()
 
 void QEarleyParser::backtraceTree(EarleyItemList *tree)
 {
-    EarleyItem *currentItem = NULL;
+    int currentListIndex = -1;
+    int currentItemIndex = -1;
 
     //get the startItem
     for (int i = 0; i < earleyItemLists.last().size(); i++)
@@ -569,14 +573,17 @@ void QEarleyParser::backtraceTree(EarleyItemList *tree)
         EarleyItem *item = &earleyItemLists.last()[i];
         if ((item->premise() == startSymbol) && (item->isFinal()))
         {
-            currentItem = item;
+            currentListIndex = earleyItemLists.size() - 1;
+            currentItemIndex = i;
         }
     }
 
-    while (currentItem->origin != NULL)
+    while (currentListIndex >= 0 && currentItemIndex >= 0)
     {
-        if (currentItem->isFinal() && !currentItem->rule->functions.isEmpty())
-            tree->append(*currentItem);
-        currentItem = currentItem->origin;
+        EarleyItem &currentItem = earleyItemLists[currentListIndex][currentItemIndex];
+        if (currentItem.isFinal() && !currentItem.rule->functions.isEmpty())
+            tree->append(currentItem);
+        currentListIndex = currentItem.originListIndex;
+        currentItemIndex = currentItem.originItemIndex;
     }
 }

@@ -18,6 +18,7 @@
 ***************************************************************************/
 
 #include "phyxunitsystem.h"
+#include <algorithm>
 
 PhyxUnitSystem::PhyxUnitSystem(QObject *parent) :
     QObject(parent)
@@ -229,7 +230,7 @@ QList<PhyxUnitSystem::PhyxPrefix> PhyxUnitSystem::prefixes(QString unitGroup) co
 {
     QList<PhyxPrefix> prefixes;
 
-    QMapIterator<QString, PhyxPrefix> mapIterator(prefixMap);
+    QMultiMapIterator<QString, PhyxPrefix> mapIterator(prefixMap);
     while (mapIterator.hasNext())
     {
         mapIterator.next();
@@ -245,7 +246,7 @@ QList<PhyxUnitSystem::PhyxPrefix> PhyxUnitSystem::prefixes(QString unitGroup) co
     onePrefix.inputOnly = false;
     prefixes.append(onePrefix);
 
-    qSort(prefixes.begin(), prefixes.end());    // sort the prefixes
+    std::sort(prefixes.begin(), prefixes.end());
     return prefixes;
 }
 

@@ -28,7 +28,7 @@ PhyxUnit::PhyxUnit(QObject *parent) :
     m_preferedPrefix = "";
     m_offset = PHYX_FLOAT_NULL;
     m_scaleFactor = PHYX_FLOAT_ONE;
-    m_flags = 0;
+    m_flags = UnitFlags();
     m_powers = new PowerMap();
 }
 

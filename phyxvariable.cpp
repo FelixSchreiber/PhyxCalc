@@ -47,9 +47,9 @@ void PhyxVariable::copyVariable(PhyxVariable *source, PhyxVariable *destination)
 void PhyxVariable::setUnit(PhyxUnit *unit)
 {
     m_unit->fromSimpleUnit(unit);
-    connect(m_unit, &PhyxUnit::offsetValue,
+    connect(m_unit, &PhyxCompoundUnit::offsetValue,
             this, &PhyxVariable::offsetValue);
-    connect(m_unit, &PhyxUnit::scaleValue,
+    connect(m_unit, &PhyxCompoundUnit::scaleValue,
             this, &PhyxVariable::scaleValue);
 }
 

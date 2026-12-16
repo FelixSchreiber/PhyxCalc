@@ -73,9 +73,9 @@ void setUnit(PhyxCompoundUnit * arg)
     m_unit->deleteLater();
 
     m_unit = arg;
-    connect(m_unit, &PhyxUnit::offsetValue,
+    connect(m_unit, &PhyxCompoundUnit::offsetValue,
             this, &PhyxVariable::offsetValue);
-    connect(m_unit, &PhyxUnit::scaleValue,
+    connect(m_unit, &PhyxCompoundUnit::scaleValue,
             this, &PhyxVariable::scaleValue);
 }
 void setUnit(PhyxUnit *unit);

@@ -28,8 +28,7 @@ symbian:TARGET.UID3 = 0xE4EA669C
 # MOBILITY +=
 
 
-# Qt6 modules
-QT += QtCore QtGui QtSvg QtWidgets QtPrintSupport
+QT += core gui svg widgets printsupport
 
 # Qt6 configuration
 CONFIG += c++17
@@ -40,35 +39,35 @@ TEMPLATE = app
 
 win32 {
     INCLUDEPATH += ../boost \
-                ../qwt6/src
+        ../qwt6/src
     LIBS += -L../qwt6/lib
 }
+
 android {
     INCLUDEPATH += ../boost \
-                ../qwt6/src
+        ../qwt6/src
 }
+
 symbian {
     INCLUDEPATH += ../boost \
-                ../qwt6/src
+        ../qwt6/src
 }
 
-linux-g++ | linux-g++-64 | linux-g++-32 {
-    INCLUDEPATH += /usr/include/qwt5 \  #openSUSE
-                /usr/include/qwt6 \  #openSUSE
-                /usr/include/qwt \      #Fedora
-                /usr/include/qwt-qt4    #ubuntu
+unix:!macx:!android {
+    CONFIG += link_pkgconfig
+    PKGCONFIG += Qt6Qwt6
+} else {
+    LIBS += -lqwt
 }
 
-LIBS += -lqwt
-
-SOURCES += main.cpp\
-        mainwindow.cpp \
-        lineparser.cpp \
-        unitloader.cpp \
-        exportdialog.cpp \
-        settingsdialog.cpp \
-        qearleyparser.cpp \
-        phyxcalculator.cpp \
+SOURCES += main.cpp \
+    mainwindow.cpp \
+    lineparser.cpp \
+    unitloader.cpp \
+    exportdialog.cpp \
+    settingsdialog.cpp \
+    qearleyparser.cpp \
+    phyxcalculator.cpp \
     qhidingtabwidget.cpp \
     phyxunit.cpp \
     phyxvariable.cpp \
@@ -80,14 +79,14 @@ SOURCES += main.cpp\
     plotwindow.cpp \
     plotdialog.cpp
 
-HEADERS  += mainwindow.h \
-            lineparser.h \
-            unitloader.h \
-            exportdialog.h \
-            settingsdialog.h \
-            global.h \
-            qearleyparser.h \
-            phyxcalculator.h \
+HEADERS += mainwindow.h \
+    lineparser.h \
+    unitloader.h \
+    exportdialog.h \
+    settingsdialog.h \
+    global.h \
+    qearleyparser.h \
+    phyxcalculator.h \
     qhidingtabwidget.h \
     phyxunit.h \
     phyxvariable.h \
@@ -99,7 +98,7 @@ HEADERS  += mainwindow.h \
     plotwindow.h \
     plotdialog.h
 
-FORMS    += mainwindow.ui \
+FORMS += mainwindow.ui \
     exportdialog.ui \
     settingsdialog.ui \
     helpdialog.ui \

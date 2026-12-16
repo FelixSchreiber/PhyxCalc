@@ -20,7 +20,7 @@
 #ifndef QEARLEYPARSER_H
 #define QEARLEYPARSER_H
 
-#define EXCLUDED_CHARS "[:=@<>!,+-*/<>\\^()]"  /// RegExp with the excluded chars of the any character
+#define EXCLUDED_CHARS "[:=@<>!,+*/<>\\^()-]"  /// RegExp with the excluded chars of the any character
 
 #include <QObject>
 #include <QStringList>
@@ -40,7 +40,8 @@ struct EarleyItem {
     int             dotPos;     /// the position of the dot, left side recognized, right side not recognized
     int             startPos;   /// backpointer of the item
     int             endPos;     /// will contain the end position of this item (unused during parsing)
-    EarleyItem      *origin;    /// contains a link to the origin of the item
+    int             originListIndex;
+    int             originItemIndex;
 
 
 
@@ -104,7 +105,7 @@ private:
     void initialize();                                                                              ///< initializes variables and lists for the parser
     void setWord(QString earleyWord);                                                               ///< sets the word for pasing
     void treeRecursion(int listIndex, int itemIndex, EarleyItemList& tree);                         ///< recursive function to create the binary tree
-    void appendEarleyItem(int index, EarleyRule *rule, int dotPos, int K, EarleyItem *origin);      ///< appends an item to the given ItemList (index), checks also for duplicates
+    void appendEarleyItem(int index, EarleyRule *rule, int dotPos, int K, int originListIndex, int originItemIndex); ///< appends an item to the given ItemList (index), checks also for duplicates
     bool checkSuccessful();                                                                         ///< checks wheter parsing was successful or not
     EarleySymbol addNonTerminal(QString nonTerminal);                                               ///< checks for duplicates and adds a NonTerminal, return NonTerminal-Index
     void backtraceTree(EarleyItemList *tree);                                                                           ///< backtraces the items to produce a tree

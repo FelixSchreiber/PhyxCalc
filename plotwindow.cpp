@@ -18,6 +18,12 @@
 ***************************************************************************/
 #include "plotwindow.h"
 #include "ui_plotwindow.h"
+#include <QButtonGroup>
+#include <QGuiApplication>
+#include <QPageLayout>
+#include <QRandomGenerator>
+#include <QRegularExpression>
+#include <QScreen>
 
 PlotWindow::PlotWindow(QWidget *parent) :
     QMainWindow(parent),
@@ -191,10 +197,6 @@ PlotWindow::PlotWindow(QWidget *parent) :
     connect(ui->datasetTable, &QTableWidget::cellChanged,
             this, &PlotWindow::renameDataSet);
 
-    //initialize signalmapper
-    deleteSignalMapper = new QSignalMapper(this);
-    connect(deleteSignalMapper, &QSignalMapper::mapped,
-            this, &PlotWindow::deleteDataset);
 }
 
 PlotWindow::~PlotWindow()
@@ -337,9 +339,8 @@ void PlotWindow::updateDatasetTable()
             connect(radioButtonYR, &QRadioButton::clicked,
                     this, &PlotWindow::updatePlots);
 
-            deleteSignalMapper->setMapping(button, i);
             connect(button, &QPushButton::clicked,
-                    deleteSignalMapper, &QSignalMapper::map);
+                    this, [this, i]() { deleteDataset(i); });
         }
     }
 
@@ -450,7 +451,9 @@ void PlotWindow::plotDataset(int index, int xAxis, int yAxis)
 
     QwtPlotCurve *plotCurve = new QwtPlotCurve(dataset->name);
     plotCurve->setRenderHint(QwtPlotItem::RenderAntialiased);
-    plotCurve->setPen(QPen(qRgb(qrand() % 256,qrand() % 256,qrand() % 256)));
+    plotCurve->setPen(QPen(qRgb(QRandomGenerator::global()->bounded(256),
+                                QRandomGenerator::global()->bounded(256),
+                                QRandomGenerator::global()->bounded(256))));
     plotCurve->setAxes(xAxis, yAxis);
 
 #if QWT_VERSION >= 0x060000
@@ -851,7 +854,7 @@ void PlotWindow::printPlot()
     }
 
     printer.setCreator("PhyxCalc");
-    printer.setOrientation(QPrinter::Landscape);
+    printer.setPageOrientation(QPageLayout::Landscape);
 
     QPrintDialog dialog(&printer);
     if (dialog.exec())
@@ -1032,7 +1035,9 @@ void PlotWindow::on_lineColorButton_clicked()
     for (int i = 0; i < plotCurves.size(); i++)
     {
         QPen pen = plotCurves.at(i)->pen();
-        pen.setColor(qRgb(qrand() % 256,qrand() % 256,qrand() % 256));
+        pen.setColor(qRgb(QRandomGenerator::global()->bounded(256),
+                          QRandomGenerator::global()->bounded(256),
+                          QRandomGenerator::global()->bounded(256)));
         plotCurves.at(i)->setPen(pen);
     }
     ui->qwtPlot->replot();
@@ -1082,8 +1087,12 @@ void PlotWindow::on_exportCurrentButton_clicked()
 {
     ui->exportWidthSpin->setValue(ui->qwtPlot->width());
     ui->exportHeightSpin->setValue(ui->qwtPlot->height());
-    ui->exportDpiXSpin->setValue(QApplication::desktop()->physicalDpiX());
-    ui->exportDpiYSpin->setValue(QApplication::desktop()->physicalDpiY());
+    if (QScreen *screen = QGuiApplication::primaryScreen()) {
+        ui->exportDpiXSpin->setValue(screen->physicalDotsPerInchX());
+        ui->exportDpiYSpin->setValue(screen->physicalDotsPerInchY());
+    } else {
+        qWarning() << "Cannot determine export DPI: no primary screen is available";
+    }
     updateMMs();
 }
 

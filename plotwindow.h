@@ -26,15 +26,12 @@
 #include <QPrintDialog>
 #include <QColorDialog>
 #include <QImageWriter>
-#include <QApplication>
-#include <QDesktopWidget>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QShowEvent>
 #include <QRadioButton>
 #include <QToolButton>
 #include <QCheckBox>
-#include <QSignalMapper>
 #include <QDebug>
 #include <qwt_plot.h>
 #include <qwt_plot_marker.h>
@@ -166,8 +163,6 @@ private:
     QList<QButtonGroup*>    xGroupList;
     QList<QButtonGroup*>    yGroupList;
     QList<QToolButton*>     deleteButtonList;
-
-    QSignalMapper *deleteSignalMapper;
 
     void initializeGUI();
 

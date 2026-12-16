@@ -18,6 +18,8 @@
 ***************************************************************************/
 
 #include "phyxcalculator.h"
+#include <QRandomGenerator>
+#include <QRegularExpression>
 
 PhyxCalculator::PhyxCalculator(QObject *parent) :
     QObject(parent)
@@ -48,9 +50,6 @@ void PhyxCalculator::initialize()
     variableList.append(NULL);
     variableList.append(NULL);
     variableList.append(NULL);
-
-    //initialize random number generator
-    qsrand(QDateTime::currentMSecsSinceEpoch());
 
     // create earley parser
     earleyParser = new QEarleyParser(this);
@@ -2108,7 +2107,7 @@ void PhyxCalculator::valueHeaviside()
 
 void PhyxCalculator::valueRand()
 {
-    valueBuffer = PhyxValueDataType(static_cast<PhyxFloatDataType>(qrand() / static_cast<PhyxFloatDataType>(RAND_MAX)),PHYX_FLOAT_NULL);
+    valueBuffer = PhyxValueDataType(static_cast<PhyxFloatDataType>(QRandomGenerator::global()->generateDouble()),PHYX_FLOAT_NULL);
     unitBuffer = "";
     pushVariable();
 }
@@ -2119,7 +2118,8 @@ void PhyxCalculator::valueRandint()
         return;
 
     PhyxIntegerDataType max = variableList[0]->toInt();
-    valueBuffer = static_cast<PhyxIntegerDataType>(static_cast<PhyxFloatDataType>(max) * static_cast<PhyxFloatDataType>(qrand())/static_cast<PhyxFloatDataType>(RAND_MAX));
+    valueBuffer = static_cast<PhyxIntegerDataType>(
+                QRandomGenerator::global()->bounded(static_cast<quint64>(max) + 1));
     unitBuffer = "";
     pushVariable();
 
@@ -2642,7 +2642,7 @@ void PhyxCalculator::unitAdd()
 {
     if (variableStack.isEmpty())        // <- base unit
     {
-        unitSystem->addBaseUnit(stringBuffer, 0, unitGroupBuffer, prefixBuffer);
+        unitSystem->addBaseUnit(stringBuffer, PhyxUnit::UnitFlags(), unitGroupBuffer, prefixBuffer);
     }
     else
     {
@@ -2669,7 +2669,7 @@ void PhyxCalculator::unitAdd()
         unit->setUnitGroup(unitGroupBuffer);
         unit->setPreferedPrefix(prefixBuffer);
         unit->setSymbol(stringBuffer);
-        unit->setFlags(0);
+        unit->setFlags(PhyxUnit::UnitFlags());
         unit->setScaleFactor(variableList[0]->value().real());
         if (variableList[1] != NULL)
             unit->setOffset(variableList[1]->value().real());
