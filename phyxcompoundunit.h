@@ -86,11 +86,20 @@ public:
 {
     return m_compounds;
 }
+    PhyxFloatDataType pendingScaleFactor() const
+{
+    return m_pendingScaleFactor;
+}
+    void setPendingScaleFactor(PhyxFloatDataType factor)
+{
+    m_pendingScaleFactor = factor;
+}
 
 private:
     PhyxUnitSystem * m_unitSystem;
 
     PhyxCompoundList  m_compounds;    /// holds all compounds of a unit: e.g.: m/s -> compuound 1: m^1, compound 2: s^-1
+    PhyxFloatDataType m_pendingScaleFactor;
     void compoundAppend(PhyxUnit *unit, PhyxFloatDataType power);       ///< adds a power to the map
     void compoundMultiply(PhyxUnit *unit, PhyxFloatDataType factor);    ///< multiplies a power with factor
     void compoundDivide(PhyxUnit *unit, PhyxFloatDataType factor);      ///< devides a power with factor

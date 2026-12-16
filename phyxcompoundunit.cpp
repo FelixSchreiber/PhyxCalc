@@ -22,6 +22,7 @@
 PhyxCompoundUnit::PhyxCompoundUnit(QObject *parent) :
     PhyxUnit(parent)
 {
+    m_pendingScaleFactor = PHYX_FLOAT_ONE;
 }
 
 PhyxCompoundUnit::~PhyxCompoundUnit()
@@ -40,6 +41,7 @@ void PhyxCompoundUnit::copyCompoundUnit(PhyxCompoundUnit *source, PhyxCompoundUn
     destination->setScaleFactor(source->scaleFactor());
     destination->setOffset(source->offset());
     destination->setCompounds(source->compounds());//copyCompounds(source));
+    destination->setPendingScaleFactor(source->pendingScaleFactor());
 }
 
 bool PhyxCompoundUnit::isSame(PhyxCompoundUnit *unit)
@@ -195,6 +197,9 @@ void PhyxCompoundUnit::compoundsDivide(PhyxCompoundList compounds)
 
 void PhyxCompoundUnit::compoundsEqualize(PhyxCompoundUnit *unit)
 {
+    m_pendingScaleFactor = PHYX_FLOAT_ONE;
+    unit->m_pendingScaleFactor = PHYX_FLOAT_ONE;
+
     if (this->isDimensionlessUnit())    //simplify all dimensionless units, since they can make problems
         this->simplify();
     if (unit->isDimensionlessUnit())
@@ -355,6 +360,12 @@ void PhyxCompoundUnit::divide(PhyxCompoundUnit *unit)
 
 void PhyxCompoundUnit::raise(PhyxFloatDataType power)
 {
+    if (m_pendingScaleFactor != PHYX_FLOAT_ONE)
+    {
+        emit scaleValue(pow(m_pendingScaleFactor, power - PHYX_FLOAT_ONE));
+        m_pendingScaleFactor = PHYX_FLOAT_ONE;
+    }
+
     this->powersRaise(power);
     this->compoundsRaise(power);
 
@@ -363,6 +374,8 @@ void PhyxCompoundUnit::raise(PhyxFloatDataType power)
 
 void PhyxCompoundUnit::root(PhyxFloatDataType root)
 {
+    m_pendingScaleFactor = PHYX_FLOAT_ONE;
+
     this->powersRoot(root);
     this->compoundsRoot(root);
 
@@ -388,6 +401,7 @@ bool PhyxCompoundUnit::convertTo(PhyxCompoundUnit *unit)
 
 void PhyxCompoundUnit::fromSimpleUnit(PhyxUnit *unit)
 {
+    m_pendingScaleFactor = PHYX_FLOAT_ONE;
     compoundsClear();
     compoundAppend(unit,PHYX_FLOAT_ONE);
     setPowers(unit->powers());
@@ -395,6 +409,8 @@ void PhyxCompoundUnit::fromSimpleUnit(PhyxUnit *unit)
 
 void PhyxCompoundUnit::simplify()
 {
+    m_pendingScaleFactor = PHYX_FLOAT_ONE;
+
     //PhyxCompoundList compounds = m_compounds;
     for (int i = 0; i < m_compounds.size(); i++)
     {

@@ -40,6 +40,10 @@ void PhyxVariable::copyVariable(PhyxVariable *source, PhyxVariable *destination)
 {
     //PhyxCompoundUnit *unit = new PhyxCompoundUnit();
     PhyxCompoundUnit::copyCompoundUnit(source->unit(), destination->unit());
+    connect(destination->unit(), &PhyxCompoundUnit::offsetValue,
+            destination, &PhyxVariable::offsetValue, Qt::UniqueConnection);
+    connect(destination->unit(), &PhyxCompoundUnit::scaleValue,
+            destination, &PhyxVariable::scaleValue, Qt::UniqueConnection);
     //destination->setUnit(unit);
     destination->setValue(source->value());
 }

@@ -112,7 +112,7 @@ bool MainWindow::eventFilter(QObject *obj, QEvent *event)
                 QHelpEvent* helpEvent = static_cast <QHelpEvent*>(event);
                 QTextCursor cursor = documentList.at(activeTab)->expressionEdit->cursorForPosition(helpEvent->pos());
                 int pos = cursor.positionInBlock();
-                foreach (QTextLayout::FormatRange range, cursor.block().layout()->additionalFormats()) //syntaxhighlighter formats are additional formats
+                foreach (QTextLayout::FormatRange range, cursor.block().layout()->formats()) //syntaxhighlighter formats are additional formats
                 {
                     if (pos >= range.start && pos <= range.start + range.length)    //get current format
                     {
@@ -595,7 +595,7 @@ void MainWindow::initializeGUI()
 
     //intialize plot window
     plotWindow = new PlotWindow(this);
-    connect(plotWindow, &QWidget::visibilityChanged,
+    connect(plotWindow, &PlotWindow::visibilityChanged,
             ui->action_Plot_Window, &QAction::setChecked);
 
     //initialize plot action
@@ -652,7 +652,7 @@ void MainWindow::addNewTab()
             this, &MainWindow::loadListWidget);
 
     layout->addWidget(newDocument->expressionEdit);
-    layout->setMargin(0);
+    layout->setContentsMargins(0, 0, 0, 0);
     newTab->setLayout(layout);
 
     ui->tabWidget->addTab(newTab,QIcon(),"");
@@ -901,7 +901,7 @@ void MainWindow::loadDock(const QString &name, const QStringList &items)
     QDockWidget *dockWidget = new QDockWidget(name, this);
     QWidget *widget = new QWidget(dockWidget);
     QBoxLayout *boxLayout = new QBoxLayout(QBoxLayout::TopToBottom, widget);
-    boxLayout->setMargin(0);
+    boxLayout->setContentsMargins(0, 0, 0, 0);
     QAction *menuAction = new QAction(ui->menuDocks);
 
     QListWidget *listWidget = new QListWidget(widget);
@@ -972,7 +972,7 @@ void MainWindow::loadListWidget(QListWidget *listWidget, const QStringList &item
 
         //save the maximum width
         QFontMetrics fontMetrics = listWidget->fontMetrics();
-        currentWidth = fontMetrics.width(widgetName + "M");
+        currentWidth = fontMetrics.horizontalAdvance(widgetName + "M");
         if (currentWidth > maximumWidth)
             maximumWidth = currentWidth;
     }
@@ -1079,7 +1079,7 @@ void MainWindow::setOrientation(MainWindow::ScreenOrientation orientation)
 #if defined(Q_OS_SYMBIAN)
     // If the version of Qt on the device is < 4.7.2, that attribute won't work
     if (orientation != ScreenOrientationAuto) {
-        const QStringList v = QString::fromAscii(qVersion()).split(QLatin1Char('.'));
+        const QStringList v = QString::fromLatin1(qVersion()).split(QLatin1Char('.'));
         if (v.count() == 3 && (v.at(0).toInt() << 16 | v.at(1).toInt() << 8 | v.at(2).toInt()) < 0x040702) {
             qWarning("Screen orientation locking only supported with Qt 4.7.2 and above");
             return;
@@ -1121,6 +1121,8 @@ void MainWindow::setOrientation(MainWindow::ScreenOrientation orientation)
 #endif // QT_VERSION < 0x040702
     };
     setAttribute(attribute, true);
+#else
+    (void)orientation;
 #endif // QT_VERSION < 0x060000
 }
 

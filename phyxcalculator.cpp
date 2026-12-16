@@ -1291,6 +1291,19 @@ PhyxCalculator::ResultVariable PhyxCalculator::formatVariable(PhyxVariable *vari
     ResultVariable result;
     PhyxValueDataType value = variable->value();
     PhyxCompoundUnit *unit = variable->unit();
+    PhyxFloatDataType unitPower = PHYX_FLOAT_ONE;
+    if (unit->isSimpleUnit())
+    {
+        const auto compounds = unit->compounds();
+        for (const auto &compound : compounds)
+        {
+            if (compound.power != PHYX_FLOAT_NULL)
+            {
+                unitPower = compound.power;
+                break;
+            }
+        }
+    }
 
     switch (outputMode)
     {
@@ -1306,7 +1319,7 @@ PhyxCalculator::ResultVariable PhyxCalculator::formatVariable(PhyxVariable *vari
             {
                 if (value.imag() == PHYX_FLOAT_NULL)
                 {
-                    PhyxUnitSystem::PhyxPrefix realPrefix = getBestPrefix(value.real(), unit->compounds().first().power, unit->unitGroup(), unit->preferedPrefix());     //get best prefix
+                    PhyxUnitSystem::PhyxPrefix realPrefix = getBestPrefix(value.real(), unitPower, unit->unitGroup(), unit->preferedPrefix());     //get best prefix
                     value = PhyxValueDataType(value.real() / realPrefix.value, PHYX_FLOAT_NULL);
 
                     if (!unit->preferedPrefix().isEmpty())      // preferd prefix handling
@@ -1315,7 +1328,7 @@ PhyxCalculator::ResultVariable PhyxCalculator::formatVariable(PhyxVariable *vari
                     result.unit.prepend(realPrefix.symbol);
                 } else if (value.real() == PHYX_FLOAT_NULL)
                 {
-                    PhyxUnitSystem::PhyxPrefix imagPrefix = getBestPrefix(value.imag(), unit->compounds().first().power, unit->unitGroup(), unit->preferedPrefix());     //get best prefix
+                    PhyxUnitSystem::PhyxPrefix imagPrefix = getBestPrefix(value.imag(), unitPower, unit->unitGroup(), unit->preferedPrefix());     //get best prefix
                     value = PhyxValueDataType(PHYX_FLOAT_NULL, value.imag() / imagPrefix.value);
 
                     if (!unit->preferedPrefix().isEmpty())      // preferd prefix handling
@@ -3107,6 +3120,7 @@ void PhyxCalculator::pushVariable()
     QString preferedPrefix;
     QString unitGroup;
     PhyxFloatDataType preferedPrefixValue = PHYX_FLOAT_ONE;
+    PhyxFloatDataType inputScaleFactor = PHYX_FLOAT_ONE;
     if (!variable->unit()->isDimensionlessUnit())
     {
         preferedPrefix  = variable->unit()->compounds().first().unit->preferedPrefix();
@@ -3120,10 +3134,8 @@ void PhyxCalculator::pushVariable()
         PhyxUnitSystem::PhyxPrefix prefix = unitSystem->prefix(prefixBuffer, variable->unit()->unitGroup());
         if (!prefix.unitGroup.isEmpty())
         {
-            PhyxValueDataType value = PhyxValueDataType(prefix.value, PHYX_FLOAT_NULL);
-
-            value /= preferedPrefixValue;
-            valueBuffer *= value;
+            inputScaleFactor = prefix.value / preferedPrefixValue;
+            valueBuffer *= PhyxValueDataType(inputScaleFactor, PHYX_FLOAT_NULL);
 
             variable->setValue(valueBuffer);
         }
@@ -3133,7 +3145,12 @@ void PhyxCalculator::pushVariable()
         }
     }
     else
-        variable->setValue(valueBuffer / PhyxValueDataType(preferedPrefixValue,PHYX_FLOAT_NULL));
+    {
+        inputScaleFactor = PHYX_FLOAT_ONE / preferedPrefixValue;
+        variable->setValue(valueBuffer * PhyxValueDataType(inputScaleFactor, PHYX_FLOAT_NULL));
+    }
+
+    variable->unit()->setPendingScaleFactor(inputScaleFactor);
 
     //push it to the stack
     variableStack.push(variable);

@@ -39,6 +39,7 @@ PhyxVariable *PhyxVariableManager::getVariable(QString name) const
     {
         PhyxVariable *variable = new PhyxVariable();
         PhyxVariable::copyVariable(variableMap.value(name, NULL), variable);
+        variable->unit()->setPendingScaleFactor(PHYX_FLOAT_ONE);
         return variable;
     }
     else
@@ -92,6 +93,7 @@ PhyxVariable *PhyxVariableManager::getConstant(QString name) const
     {
         PhyxVariable *variable = new PhyxVariable();
         PhyxVariable::copyVariable(constantMap.value(name, NULL), variable);
+        variable->unit()->setPendingScaleFactor(PHYX_FLOAT_ONE);
         return variable;
     }
     else
